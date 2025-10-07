@@ -1,0 +1,14 @@
+module clkdiv (
+	input clk_in,
+	output logic clk
+);
+
+//contador 4 bits (0 a 15)
+	logic[24:0] cont;
+		always_ff @ (posedge clk_in)
+			if ( cont < 25000000 ) 
+			cont <= cont + 1;
+		else begin cont <= 0;
+			clk <=~ clk;
+	end
+endmodule

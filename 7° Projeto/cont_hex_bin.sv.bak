@@ -1,0 +1,13 @@
+module cont7seg (
+	input clk_in, 
+	reset,
+	output[6:0] sete_seg
+);
+	logic clk;
+
+	logic [3:0] bcd;
+		caunter C1 (.*);
+		clkdiv B1 (.*);
+		bcd7seg A1 (.*);
+
+endmodule
