@@ -1,0 +1,39 @@
+module clkdiv (
+    input  logic clk,
+    input  logic reset_n,
+    input  logic key_in,   // botão (ativo em 0)
+    output logic edge      // pulso de 1 ciclo na borda
+);
+
+    // --- Divisor de clock para debounce (~1ms) ---
+    parameter N = 19; // Ajuste conforme clock da FPGA
+    logic [N-1:0] div_cnt;
+    logic slow_clk;
+
+    always_ff @(posedge clk or negedge reset_n) begin
+        if (!reset_n) begin
+            div_cnt <= 0;
+            slow_clk <= 0;
+        end else begin
+            div_cnt <= div_cnt + 1;
+            slow_clk <= div_cnt[N-1]; 
+        end
+    end
+
+    // --- Sincroniza botão no slow_clk ---
+    logic key_sync0, key_sync1;
+
+    always_ff @(posedge slow_clk or negedge reset_n) begin
+        if (!reset_n) begin
+            key_sync0 <= 1'b1;
+            key_sync1 <= 1'b1;
+        end else begin
+            key_sync0 <= key_in;
+            key_sync1 <= key_sync0;
+        end
+    end
+
+    // --- Detecta borda de descida (1 → 0) ---
+    assign edge = (key_sync1 == 1'b1) && (key_sync0 == 1'b0);
+
+endmodule
