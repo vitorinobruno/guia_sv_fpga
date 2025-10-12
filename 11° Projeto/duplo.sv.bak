@@ -1,0 +1,40 @@
+ module duplo (
+	input clk,
+	reset,
+	output logic [1:0] ledA,
+	output logic [1:0] ledB
+);
+
+	logic [1:0] estados;
+
+	always_ff @(posedge clk, negedge reset) begin
+		if (~reset)
+			estados <= 2'b00;
+		else
+			estados <= estados + 1;
+	end
+	
+	always_comb begin
+		ledA = 2'b00;
+		ledB = 2'b00;
+
+	case(estados)
+		2'b00: begin // Verde e Vermelho
+			ledA = 2'b00;
+			ledB = 2'b11;
+			end
+		2'b01: begin // Amarelo e Vermelho
+			ledA = 2'b01;
+			ledB = 2'b11;
+			end
+		2'b10: begin // Vermelho e Verde
+			ledA = 2'b11;
+			ledB = 2'b00;
+			end
+		2'b11: begin // Vermelho e Amarelo
+			ledA = 2'b11;
+			ledB = 2'b01;
+			end
+		endcase
+	end
+endmodule
