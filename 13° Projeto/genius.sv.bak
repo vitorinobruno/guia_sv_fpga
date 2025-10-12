@@ -1,0 +1,119 @@
+module genius (
+    input  logic clk,        // clock principal
+    input  logic reset_n,    // reset ativo baixo
+    input  logic [3:0] keys, // 4 teclas do jogador (KEY0-KEY3)
+
+    output logic [3:0] leds, // leds piscam para indicar a cor (placeholder para VGA depois)
+    output logic game_over,
+    output logic [7:0] level
+);
+
+    // Estados do jogo
+    typedef enum logic [2:0] {
+        IDLE,
+        SHOW_SEQ,
+        WAIT_INPUT,
+        CHECK_INPUT,
+        NEXT_LEVEL,
+        GAME_OVER
+    } state_t;
+
+    state_t state, next_state;
+
+    // Memória da sequência
+    logic [3:0] sequence [0:31];  // até 32 passos
+    logic [5:0] seq_len;          // tamanho atual da sequência
+    logic [5:0] seq_index;        // posição atual da sequência
+    logic [3:0] player_input;     // tecla do jogador
+    logic [5:0] input_index;      // posição da jogada do jogador
+
+    // Geração "aleatória" da próxima cor (aqui só usa contador por simplicidade)
+    logic [3:0] rand_gen;
+    always_ff @(posedge clk or negedge reset_n) begin
+        if (!reset_n)
+            rand_gen <= 4'b0001;
+        else
+            rand_gen <= {rand_gen[2:0], rand_gen[3] ^ rand_gen[2]}; // LFSR simples
+    end
+
+    // FSM principal
+    always_ff @(posedge clk or negedge reset_n) begin
+        if (!reset_n) begin
+            state <= IDLE;
+            seq_len <= 0;
+            seq_index <= 0;
+            input_index <= 0;
+            leds <= 4'b0000;
+            game_over <= 0;
+            level <= 1;
+        end else begin
+            state <= next_state;
+
+            case (state)
+                IDLE: begin
+                    seq_len <= 1;  // começa com 1 cor
+                    sequence[0] <= rand_gen;
+                    leds <= 4'b0000;
+                    game_over <= 0;
+                    input_index <= 0;
+                    level <= 1;
+                end
+
+                SHOW_SEQ: begin
+                    leds <= 1 << sequence[seq_index]; // pisca LED correspondente
+                    if (seq_index < seq_len - 1)
+                        seq_index <= seq_index + 1;
+                    else
+                        seq_index <= 0;
+                end
+
+                WAIT_INPUT: begin
+                    leds <= 4'b0000; // apaga LEDs
+                    if (keys != 4'b1111) begin  // detecta tecla pressionada (inverter se ativo baixo)
+                        player_input <= (~keys & 4'b1111); 
+                        next_state <= CHECK_INPUT;
+                    end
+                end
+
+                CHECK_INPUT: begin
+                    if (player_input == (1 << sequence[input_index])) begin
+                        if (input_index < seq_len - 1) begin
+                            input_index <= input_index + 1;
+                            next_state <= WAIT_INPUT;
+                        end else begin
+                            next_state <= NEXT_LEVEL;
+                        end
+                    end else begin
+                        next_state <= GAME_OVER;
+                    end
+                end
+
+                NEXT_LEVEL: begin
+                    seq_len <= seq_len + 1;
+                    sequence[seq_len] <= rand_gen; // adiciona nova cor
+                    input_index <= 0;
+                    level <= level + 1;
+                end
+
+                GAME_OVER: begin
+                    leds <= 4'b1111; // acende todos os LEDs
+                    game_over <= 1;
+                end
+            endcase
+        end
+    end
+
+    // Próximo estado
+    always_comb begin
+        next_state = state;
+        case (state)
+            IDLE:       next_state = SHOW_SEQ;
+            SHOW_SEQ:   next_state = WAIT_INPUT;
+            WAIT_INPUT: next_state = state; // muda só quando tecla for detectada
+            CHECK_INPUT:next_state = state; // definido dentro
+            NEXT_LEVEL: next_state = SHOW_SEQ;
+            GAME_OVER:  next_state = GAME_OVER;
+        endcase
+    end
+
+endmodule
