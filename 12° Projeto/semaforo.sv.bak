@@ -1,0 +1,63 @@
+module semaforo (
+	input logic clk,
+	input logic reset,
+	input logic c,
+	input logic tot_lt_s,
+	output logic tot_clr, 
+	output logic tot_ld,
+	output logic d,
+	output logic ledA,
+	output logic ledB
+);
+
+	typedef enum logic [1:0] {inicio, esperar, somar, fornecer} state_t;
+	
+	state_t estado;
+	
+	always_ff@(posedge clk, posedge reset)
+
+		if (reset) begin
+			estado <= inicio;
+			tot_clr <= 0;
+			tot_ld <= 0;
+			d <= 0;
+			ledA <= 0;
+			ledB <= 0;
+		end else begin 
+		
+			tot_clr <= 0;
+			tot_ld <= 0;
+			d <= 0;
+			ledA <= 0;
+			ledB <= 0;
+			
+			case (estado)
+				
+				inicio: begin
+					tot_clr <= 1;
+					estado <= esperar;
+				end
+		
+				esperar: begin
+					if (c)
+						estado <= somar;
+					else if (~tot_lt_s)
+						estado <= fornecer;
+					end
+					
+				somar: begin
+					tot_ld <= 1;
+					estado <= esperar;
+				end
+				
+				fornecer: begin
+					d <= 1;
+					estado <= inicio:
+				end
+				
+				default: estado <= inicio;
+			
+			endcase
+		end
+	end
+endmodule 
