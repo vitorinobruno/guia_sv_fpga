@@ -1,0 +1,57 @@
+module bcd_dec (
+input [6:0] display,
+output logic [13:0] dec_7seg
+);
+
+	logic [3:0] dez, uni;
+	logic [6:0] display_temp;
+
+
+always_comb begin
+    case (dez) 
+        4'd0: dec_7seg[13:7] <= 7'b0000001;  // Digito 0
+        4'd1: dec_7seg[13:7] <= 7'b1001111;  // Digito 1
+        4'd2: dec_7seg[13:7] <= 7'b0010010;  // Digito 2
+        4'd3: dec_7seg[13:7] <= 7'b0000110;  // Digito 3
+        4'd4: dec_7seg[13:7] <= 7'b1001100;  // Digito 4
+        4'd5: dec_7seg[13:7] <= 7'b0100100;  // Digito 5
+        4'd6: dec_7seg[13:7] <= 7'b0100000;  // Digito 6
+        4'd7: dec_7seg[13:7] <= 7'b0001111;  // Digito 7
+        4'd8: dec_7seg[13:7] <= 7'b0000000;  // Digito 8
+        4'd9: dec_7seg[13:7] <= 7'b0000100;  // Digito 9
+		  default: dec_7seg[13:7] <= 7'b0000001;  // Digito 0
+    endcase
+ 
+    case (uni)
+        4'd0: dec_7seg[6:0] <= 7'b0000001;  // Digito 0
+        4'd1: dec_7seg[6:0] <= 7'b1001111;  // Digito 1
+        4'd2: dec_7seg[6:0] <= 7'b0010010;  // Digito 2
+        4'd3: dec_7seg[6:0] <= 7'b0000110;  // Digito 3
+        4'd4: dec_7seg[6:0] <= 7'b1001100;  // Digito 4
+        4'd5: dec_7seg[6:0] <= 7'b0100100;  // Digito 5
+        4'd6: dec_7seg[6:0] <= 7'b0100000;  // Digito 6
+        4'd7: dec_7seg[6:0] <= 7'b0001111;  // Digito 7
+        4'd8: dec_7seg[6:0] <= 7'b0000000;  // Digito 8
+        4'd9: dec_7seg[6:0] <= 7'b0000100;  // Digito 9
+		  default: dec_7seg[6:0] <= 7'b0000001;  // Digito 0
+    endcase
+end
+
+always_comb begin
+	uni <= 0;
+	dez <= 0;
+	if (display > display_temp) begin
+			uni <= un + 1;
+			if (uni == 9) begin // condição vai 1
+				uni <= 0;
+				dez <= dez + 1;
+					if (dez == 9 && uni == 9) begin // condição para overflow
+						uni <= 0;
+						dez <= 0;
+					end
+				end
+			end
+		display_temp <= display;
+	end
+end
+endmodule
